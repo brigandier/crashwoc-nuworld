@@ -5,7 +5,6 @@
 
 #include "audio/spu2.h"
 #include "gameplay/gameplay.h"
-#include "platform/language.h"
 #include "port/subtitles.h"
 
 int RemapAccentedCharacter(char *c);
@@ -17,11 +16,14 @@ static int failures;
 
 static void catalog(void)
 {
-    CHECK(SDL_arraysize(nw_subtitle_tracks) == 7 * 54);
-    int languages[NW_LANGUAGES] = { 0 };
-    for (size_t i = 0; i < SDL_arraysize(nw_subtitle_tracks); i++) {
+    CHECK(nw_subtitle_track_count == NW_SUBTITLE_LANGUAGES * 54);
+    int languages[NW_SUBTITLE_LANGUAGES] = { 0 };
+    for (size_t i = 0; i < nw_subtitle_track_count; i++) {
         const NwSubtitleTrack *track = &nw_subtitle_tracks[i];
-        CHECK(track->language > NW_LANGUAGE_DISC && track->language < NW_LANGUAGES);
+        if ((unsigned)track->language >= NW_SUBTITLE_LANGUAGES) {
+            CHECK(false);
+            continue;
+        }
         languages[track->language]++;
         CHECK(track->count);
         int questions = 0, exclamations = 0;
@@ -49,7 +51,7 @@ static void catalog(void)
             while (*p) {
                 Uint32 c = SDL_StepUTF8(&p, NULL);
                 CHECK(c != 0xfffd);
-                if (track->language == NW_LANGUAGE_ES) {
+                if (track->language == NW_SUBTITLE_ES) {
                     questions += c == 0xbf ? 1 : c == '?' ? -1 : 0;
                     exclamations += c == 0xa1 ? 1 : c == '!' ? -1 : 0;
                     CHECK(questions >= 0 && exclamations >= 0);
@@ -77,17 +79,19 @@ static void catalog(void)
         /* A sentence may continue in the next cue, but its Spanish signs must close. */
         CHECK(questions == 0 && exclamations == 0);
     }
-    for (int i = NW_LANGUAGE_EN; i < NW_LANGUAGES; i++) {
+    for (int i = NW_SUBTITLE_EN; i < NW_SUBTITLE_LANGUAGES; i++) {
         CHECK(languages[i] == 54);
     }
-    CHECK(!nw_subtitles_at(NULL, NW_LANGUAGE_EN, 10000));
-    CHECK(!nw_subtitles_at("MUSIC.VAG", NW_LANGUAGE_EN, 10000));
-    CHECK(!nw_subtitles_at("INTRO1.VAG", NW_LANGUAGE_DISC, 10000));
+    CHECK(!nw_subtitles_at(NULL, NW_SUBTITLE_EN, 10000));
+    CHECK(!nw_subtitles_at("MUSIC.VAG", NW_SUBTITLE_EN, 10000));
+    CHECK(!nw_subtitles_at("INTRO1.VAG", -1, 10000));
     CHECK(!nw_subtitles_at("INTRO1.VAG", 999, 10000));
-    CHECK(!nw_subtitles_at("INTRO1.VAG", NW_LANGUAGE_PT_BR, 0));
-    CHECK(!nw_subtitles_at("INTRO1.VAG", NW_LANGUAGE_PT_BR, UINT32_MAX));
-    CHECK(nw_subtitles_at("intro1.vag", NW_LANGUAGE_PT_BR, 10000));
-    CHECK(!nw_subtitles_at("FRINTRO1.VAG", NW_LANGUAGE_PT_BR, 10000));
+    CHECK(!nw_subtitles_at("INTRO1.VAG", NW_SUBTITLE_EN, 0));
+    CHECK(!nw_subtitles_at("INTRO1.VAG", NW_SUBTITLE_EN, UINT32_MAX));
+    CHECK(nw_subtitles_at("intro1.vag", NW_SUBTITLE_EN, 10000));
+    CHECK(!nw_subtitles_at("FRINTRO1.VAG", NW_SUBTITLE_EN, 10000));
+    CHECK(nw_subtitles_at("intro1.vag", NW_SUBTITLE_PT_BR, 10000));
+    CHECK(!nw_subtitles_at("FRINTRO1.VAG", NW_SUBTITLE_PT_BR, 10000));
 }
 
 static void playback(void)
@@ -112,9 +116,9 @@ static void playback(void)
     CHECK(!nw_subtitles_layout("🙂", &layout));
     CHECK(nw_subtitles_layout("Lo-Lo : C'est donc ça, le héros que je dois balayer ?", &layout));
     CHECK(layout.count == 2 && !strcmp(layout.line[1], "BALAYER ?"));
-    CHECK(nw_subtitles_layout("Cortex: Uma fala normal.", &layout));
+    CHECK(nw_subtitles_layout("Cortex: Do you hear me?", &layout));
     float normal = layout.scale;
-    CHECK(nw_subtitles_layout("Cortex: UM GRITO!", &layout));
+    CHECK(nw_subtitles_layout("Cortex: DO YOU HEAR ME?", &layout));
     CHECK(layout.scale > normal);
 
     nw_spu2_init();

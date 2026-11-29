@@ -47,7 +47,7 @@ static const char *nw_subtitles_current(void)
         return NULL;
     }
     const NwIrx *audio = nw_nusound_irx();
-    int language = nw_language_preference() == NW_LANGUAGE_PT_BR ? NW_LANGUAGE_PT_BR : Game.language + NW_LANGUAGE_EN;
+    int language = nw_language_preference() == NW_LANGUAGE_PT_BR ? NW_SUBTITLE_PT_BR : Game.language;
     for (int i = 0; i < NW_IRX_CHANNELS; i++) {
         const STREAMDATA *voice = &audio->StreamBuffer[i];
         if (!voice->Status || voice->iStatus != 0 || voice->Channel >= NW_IRX_CHANNELS ||

@@ -1,8 +1,7 @@
 #include "port/subtitles.h"
+#include "port/text3d.h"
 
 #include <SDL3/SDL.h>
-
-#include "platform/language.h"
 
 #include "subtitles.inc"
 
@@ -11,7 +10,7 @@ const char *nw_subtitles_at(const char *voice, int language, uint32_t ms)
     if (!voice) {
         return NULL;
     }
-    for (size_t i = 0; i < SDL_arraysize(nw_subtitle_tracks); i++) {
+    for (size_t i = 0; i < nw_subtitle_track_count; i++) {
         const NwSubtitleTrack *track = &nw_subtitle_tracks[i];
         if (track->language != language || SDL_strcasecmp(track->voice, voice)) {
             continue;
@@ -28,36 +27,6 @@ const char *nw_subtitles_at(const char *voice, int language, uint32_t ms)
         break;
     }
     return NULL;
-}
-
-static bool nw_subtitles_upper(const char *text, char *out, size_t size)
-{
-    size_t n = 0;
-    while (*text) {
-        Uint32 c = SDL_StepUTF8(&text, NULL);
-        if (c == 0xdf) { /* Uppercase sharp S is SS in the original font. */
-            if (n + 2 >= size) {
-                return false;
-            }
-            out[n++] = 'S';
-            out[n++] = 'S';
-            continue;
-        }
-        if ((c >= 'a' && c <= 'z') || (c >= 0xe0 && c <= 0xfe && c != 0xf7)) {
-            c -= 0x20;
-        }
-        if (c < 0x20 || c == '#' || c == 0xfffd || n + 1 >= size) {
-            return false;
-        }
-        char utf8[5], glyph[2];
-        *SDL_UCS4ToUTF8(c, utf8) = '\0';
-        if (!nw_language_encode(glyph, sizeof(glyph), utf8)) {
-            return false;
-        }
-        out[n++] = glyph[0];
-    }
-    out[n] = '\0';
-    return n != 0;
 }
 
 static float nw_subtitles_width(const char *text, size_t n)
@@ -128,7 +97,7 @@ bool nw_subtitles_layout(const char *utf8, NwSubtitleLayout *out)
 {
     char text[512];
     SDL_zerop(out);
-    if (!utf8 || !nw_subtitles_upper(utf8, text, sizeof(text))) {
+    if (!nw_text3d_encode(utf8, text, sizeof(text))) {
         return false;
     }
     for (int cells = 52; cells <= 128; cells += 4) {

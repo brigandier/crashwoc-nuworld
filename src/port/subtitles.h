@@ -5,6 +5,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Same order as Game.language and the original voice tables. */
+enum {
+    NW_SUBTITLE_EN, NW_SUBTITLE_FR, NW_SUBTITLE_DE, NW_SUBTITLE_IT, NW_SUBTITLE_ES, NW_SUBTITLE_NL,
+    NW_SUBTITLE_PT_BR, NW_SUBTITLE_LANGUAGES,
+};
+
 typedef struct NwSubtitleCue {
     uint32_t start, end; /* milliseconds in the voice sample, not display frames */
     const char *text;

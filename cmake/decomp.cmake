@@ -159,10 +159,10 @@ set(nw_game_sources ${nw_dataimage} src/gfx/dma.c src/gfx/fx2.c src/gfx/nulight.
   src/gameplay/camera.c src/gameplay/chase.c src/gameplay/cheats.c src/gameplay/crash.c src/gameplay/creature.c src/gameplay/credits.c src/gameplay/cut.c src/gameplay/debris.c
   src/gameplay/edbits.c src/gameplay/edges.c src/gameplay/firefly.c src/gameplay/fixes.c
   src/gameplay/game.c src/gameplay/game_obj.c src/gameplay/gems.c src/gameplay/gameplay.c src/gameplay/gcutscn.c src/gameplay/ground.c src/gameplay/hazards.c
-  src/gameplay/hitboxes.c src/gameplay/hubcrunch.c src/gameplay/hubgem.c src/gameplay/jeep.c src/gameplay/line2d.c src/gameplay/mech.c src/gameplay/minigame.c src/gameplay/monkeybars.c
-  src/gameplay/move.c src/gameplay/numtl.c src/gameplay/nurndr.c src/gameplay/panel.c src/gameplay/plane.c src/gameplay/slidespin.c src/gameplay/spacefighter.c
+  src/gameplay/hitboxes.c src/gameplay/hubcrunch.c src/gameplay/hubgem.c src/gameplay/jeep.c src/gameplay/jetpack.c src/gameplay/line2d.c src/gameplay/mech.c src/gameplay/minigame.c src/gameplay/monkeybars.c
+  src/gameplay/move.c src/gameplay/numtl.c src/gameplay/nurndr.c src/gameplay/panel.c src/gameplay/plane.c src/gameplay/previews.c src/gameplay/slidespin.c src/gameplay/spacefighter.c
   src/gameplay/steadycam.c src/gameplay/submarine.c
-  src/gameplay/terrain.c src/gameplay/timetrial.c src/gameplay/titlemenu.c src/gameplay/vehicle.c src/gameplay/vehiclehints.c
+  src/gameplay/terrain.c src/gameplay/timetrial.c src/gameplay/titlemenu.c src/gameplay/tweak.c src/gameplay/vehicle.c src/gameplay/vehiclehints.c
   src/platform/highheap.c
   src/shim/cdvd.c
   src/shim/ee.c
@@ -193,6 +193,13 @@ target_link_libraries(nuworld_game PUBLIC $<LINK_ONLY:nuworld_data> nuworld_audi
 target_link_libraries(crashwoc-nuworld PRIVATE $<LINK_LIBRARY:WHOLE_ARCHIVE,nuworld_game>)
 # The renderer draws the game thread's frame packets, so it comes with the decomp.
 target_sources(crashwoc-nuworld PRIVATE src/frontend/cheatpanel.c src/frontend/controlpanel.c src/frontend/profiles.c src/frontend/saveexport.c src/frontend/saveimport.c src/frontend/video.c src/gfx/backend.c src/gfx/view.c src/platform/input.c)
+file(GLOB nw_preview_pngs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/previews/*.png)
+add_custom_command(OUTPUT ${nw_gen}/previews_manifest.c
+  COMMAND ${Python3_EXECUTABLE} ${nw_tools}/previews_manifest.py ${CMAKE_CURRENT_SOURCE_DIR}/assets/previews
+    ${nw_gen}/previews_manifest.c
+  DEPENDS ${nw_tools}/previews_manifest.py ${nw_preview_pngs}
+  VERBATIM)
+target_sources(crashwoc-nuworld PRIVATE src/platform/previewsync.c ${nw_gen}/previews_manifest.c)
 target_compile_definitions(crashwoc-nuworld PRIVATE NW_WITH_GAME)
 
 if(NUWORLD_FUZZ)

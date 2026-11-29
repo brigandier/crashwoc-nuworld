@@ -188,6 +188,11 @@ bool nw_debug_slider_int(const char *label, int *value, int lo, int hi)
     return ImGui::SliderInt(nw_ui_label(label), value, lo, hi, "%d", ImGuiSliderFlags_AlwaysClamp);
 }
 
+bool nw_debug_slider_percent(const char *label, int *value, int lo, int hi)
+{
+    return ImGui::SliderInt(nw_ui_label(label), value, lo, hi, "%d %%", ImGuiSliderFlags_AlwaysClamp);
+}
+
 bool nw_debug_combo(const char *label, int *index, const char *const *items, int count)
 {
     auto getter = [](void *data, int i) { return nw_language_ui_text(((const char *const *)data)[i]); };

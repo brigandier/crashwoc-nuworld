@@ -8,6 +8,7 @@
 #include "gameplay/hubcrunch.h"
 #include "gameplay/hubgem.h"
 #include "gameplay/hitboxes.h"
+#include "gameplay/jetpack.h"
 #include "gameplay/mech.h"
 #include "gameplay/slidespin.h"
 #include "gameplay/submarine.h"
@@ -19,7 +20,10 @@ void MovePlayer(struct creature_s *c, struct nupad_s *pad)
     nw_mech_aim(c);
     nw_sub_move(c);
     pad = nw_crunch_pad(c, pad);
-    MovePlayer__retail(c, nw_mech_pad(c, pad, &aim));
+    pad = nw_mech_pad(c, pad, &aim);
+    nw_jetpack_before(c, pad);
+    MovePlayer__retail(c, pad);
+    nw_jetpack_after(c);
     nw_crunch_push(c);
 }
 

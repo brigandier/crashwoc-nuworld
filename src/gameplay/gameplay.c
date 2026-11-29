@@ -10,6 +10,7 @@
 #include "gameplay/ground.h"
 #include "gameplay/jeep.h"
 #include "gameplay/monkeybars.h"
+#include "gameplay/previews.h"
 #include "gameplay/submarine.h"
 #include "port/game.h"
 #include "port/language.h"
@@ -35,6 +36,7 @@ NwMovementProfile nw_movement_profile(const NwMovement *m)
     const NwPlaneMovement *pc = &m->plane, *pn = &nhanced.plane;
     const NwSpaceMovement *sfc = &m->spacefighter, *sfn = &nhanced.spacefighter;
     const NwTimeTrialMovement *tc = &m->time_trial, *tn = &nhanced.time_trial;
+    const NwJetpackMovement *jpc = &m->jetpack, *jpn = &nhanced.jetpack;
 #define NW_CRASH_SET(f, ...) || c->f
 #define NW_CRASH_SAME(f, ...) &&c->f == n->f
 #define NW_COCO_SET(f, ...) || cc->f
@@ -55,6 +57,8 @@ NwMovementProfile nw_movement_profile(const NwMovement *m)
 #define NW_SPACE_SAME(f, ...) &&sfc->f == sfn->f
 #define NW_TT_SET(f, ...) || tc->f
 #define NW_TT_SAME(f, ...) &&tc->f == tn->f
+#define NW_JETPACK_SET(f, ...) || jpc->f
+#define NW_JETPACK_SAME(f, ...) &&jpc->f == jpn->f
     bool retail = m->monkey_bar_speed <= 100 && !(false NW_CRASH_MOVEMENT(NW_CRASH_SET, NW_CRASH_NONE, NW_CRASH_NONE)
                                                       NW_COCO_MOVEMENT(NW_COCO_SET, NW_CRASH_NONE, NW_CRASH_NONE)
                                                       NW_MECH_MOVEMENT(NW_MECH_SET, NW_CRASH_NONE, NW_CRASH_NONE)
@@ -64,7 +68,8 @@ NwMovementProfile nw_movement_profile(const NwMovement *m)
                                                       NW_FIREFLY_MOVEMENT(NW_FIREFLY_SET, NW_CRASH_NONE, NW_CRASH_NONE)
                                                       NW_PLANE_MOVEMENT(NW_PLANE_SET, NW_CRASH_NONE, NW_CRASH_NONE)
                                                       NW_SPACE_MOVEMENT(NW_SPACE_SET, NW_CRASH_NONE, NW_CRASH_NONE)
-                                                      NW_TT_MOVEMENT(NW_TT_SET, NW_CRASH_NONE, NW_CRASH_NONE));
+                                                      NW_TT_MOVEMENT(NW_TT_SET, NW_CRASH_NONE, NW_CRASH_NONE)
+                                                      NW_JETPACK_MOVEMENT(NW_JETPACK_SET, NW_CRASH_NONE, NW_CRASH_NONE));
     bool enhanced = m->monkey_bar_speed == nhanced.monkey_bar_speed &&
                     (true NW_CRASH_MOVEMENT(NW_CRASH_SAME, NW_CRASH_SAME, NW_CRASH_SAME)
                          NW_COCO_MOVEMENT(NW_COCO_SAME, NW_COCO_SAME, NW_COCO_SAME)
@@ -75,7 +80,8 @@ NwMovementProfile nw_movement_profile(const NwMovement *m)
                          NW_FIREFLY_MOVEMENT(NW_FIREFLY_SAME, NW_FIREFLY_SAME, NW_FIREFLY_SAME)
                          NW_PLANE_MOVEMENT(NW_PLANE_SAME, NW_PLANE_SAME, NW_PLANE_SAME)
                          NW_SPACE_MOVEMENT(NW_SPACE_SAME, NW_SPACE_SAME, NW_SPACE_SAME)
-                         NW_TT_MOVEMENT(NW_TT_SAME, NW_TT_SAME, NW_TT_SAME));
+                         NW_TT_MOVEMENT(NW_TT_SAME, NW_TT_SAME, NW_TT_SAME)
+                         NW_JETPACK_MOVEMENT(NW_JETPACK_SAME, NW_JETPACK_SAME, NW_JETPACK_SAME));
 #undef NW_CRASH_SET
 #undef NW_CRASH_SAME
 #undef NW_COCO_SET
@@ -96,6 +102,8 @@ NwMovementProfile nw_movement_profile(const NwMovement *m)
 #undef NW_SPACE_SAME
 #undef NW_TT_SET
 #undef NW_TT_SAME
+#undef NW_JETPACK_SET
+#undef NW_JETPACK_SAME
     return retail ? NW_MOVEMENT_PROFILE_RETAIL : enhanced ? NW_MOVEMENT_PROFILE_NHANCED : NW_MOVEMENT_PROFILE_CUSTOM;
 }
 
@@ -141,12 +149,14 @@ static void nw_profile_poll(void)
         nw_profile.bug_fixes = p.bug_fixes;
         nw_profile.hitboxes = p.hitboxes;
         nw_profile.boss_pics = p.boss_pics;
+        nw_profile.level_previews = p.level_previews;
         nw_monkey_bars_apply();
         nw_air_apply();
         nw_ground_apply();
         nw_sub_apply();
         nw_jeep_apply();
         nw_boss_pics_apply();
+        nw_previews_level();
     }
 }
 
