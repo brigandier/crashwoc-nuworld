@@ -234,7 +234,7 @@ NW_TEXT("Portuguese text uses English voices.", "Os textos em português usam as
 NW_TEXT("How far objects are drawn; 100 is the PS2's", "Distância de exibição dos objetos; 100 corresponde ao PS2.")
 NW_TEXT("The PS2 blurs what the fog covers", "O PS2 aplica desfoque onde há neblina.")
 NW_TEXT("The shimmer in the fire and underwater levels and over candle flames", "Distorção nas fases de fogo, debaixo d’água e sobre as chamas das velas.")
-NW_TEXT("How strong the levels' fog is; Smokey and the Bandicoot starts at 100 and puts yours back after", "Intensidade da neblina. Em Me agarra se puder, ela começa em 100 e volta ao seu ajuste ao sair.")
+NW_TEXT("How strong the levels' fog is; Smokey and the Bandicoot and Fahrenheit Frenzy start at 100 and put yours back after", "Intensidade da neblina. Em Me agarra se puder e Febre de Fahrenheit, ela começa em 100 e volta ao seu ajuste ao sair.")
 NW_TEXT("Remove %s?", "Remover %s?")
 NW_TEXT("Removed items can be earned again.", "Os itens removidos podem ser obtidos novamente.")
 NW_TEXT("This may break progression flags: warp rooms stay open, gem paths and cutscenes stay as they are.", "Isso pode afetar a progressão: as salas de teletransporte continuam abertas, e os caminhos de joias e as cenas mantêm seu estado atual.")
@@ -809,6 +809,12 @@ NW_TEXT("Fire rate", "Cadência de tiro")
 NW_TEXT("the gun fires as fast as set below", "ajusta a cadência conforme o valor abaixo")
 NW_TEXT("Shots per second", "Tiros por segundo")
 NW_TEXT("PS2: 8.3, 8.6 at 60 Hz", "PS2: 8,3 (8,6 a 60 Hz)")
+NW_TEXT("Shot speed and reach", "Velocidade e alcance dos tiros")
+NW_TEXT("shots fly as fast and as far as set below", "usa a velocidade e o alcance definidos abaixo")
+NW_TEXT("Shot speed %", "Velocidade dos tiros %")
+NW_TEXT("distance a shot covers each frame, % of PS2", "distância que o tiro percorre por quadro, em % do PS2")
+NW_TEXT("Shot reach %", "Alcance dos tiros %")
+NW_TEXT("distance a shot flies before it vanishes, % of PS2", "distância que o tiro percorre antes de desaparecer, em % do PS2")
 
 /* Mochila a jato (painel e lista de partes dos perfis) */
 NW_TEXT("Jetpack", "Mochila a jato")
@@ -837,3 +843,4 @@ NW_TEXT("how far the rotor reaches above his hitbox, % of his height", "alcance 
 
 /* Depuração */
 NW_TEXT("New level previews in the hub", "Novas prévias das fases na sala central")
+NW_TEXT("Holiday changes", "Decorações festivas")

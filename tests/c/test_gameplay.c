@@ -26,12 +26,15 @@
 #include "gameplay/gameplay.h"
 #include "gameplay/ground.h"
 #include "gameplay/hazards.h"
+#include "gameplay/holiday.h"
 #include "gameplay/hubgem.h"
 #include "gameplay/jetpack.h"
 #include "gameplay/line2d.h"
 #include "gameplay/mech.h"
 #include "gameplay/monkeybars.h"
+#include "gameplay/nwscene.h"
 #include "gameplay/plane.h"
+#include "gameplay/roomlook.h"
 #include "gameplay/slidespin.h"
 #include "gameplay/steadycam.h"
 #include "gameplay/submarine.h"
@@ -46,8 +49,11 @@
 #include "numath/nuvec.h"
 #include "nups2/ps2ctl.h"
 #include "port/hz.h"
+#include "port/level.h"
 #include "port/presence.h"
 
+extern const unsigned char nw_holiday_christmas_look_toml[];
+extern const size_t nw_holiday_christmas_look_toml_size;
 extern struct MoveInfo CrashMoveInfo;
 extern struct MoveInfo CocoMoveInfo;
 extern struct MoveInfo MechMoveInfo;
@@ -270,6 +276,95 @@ static void boss_health(void)
     CHECK(nw_profile.boss_health);
     nw_gameplay_swap();
     CHECK(!nw_profile.boss_health);
+}
+
+static void holiday(void)
+{
+    CHECK(nw_holiday_pick(11, 30) == NW_SEASON_NONE);
+    CHECK(nw_holiday_pick(12, 1) == NW_SEASON_CHRISTMAS);
+    CHECK(nw_holiday_pick(12, 31) == NW_SEASON_CHRISTMAS);
+    CHECK(nw_holiday_pick(1, 1) == NW_SEASON_NONE);
+    CHECK(nw_holiday_data(NW_SEASON_NONE) == NULL);
+    const NwSeasonData *d = nw_holiday_data(NW_SEASON_CHRISTMAS);
+    CHECK(d && d->from == 1201 && d->to == 1231 && SDL_strcmp(d->level, "hub") == 0);
+    CHECK(d && nw_level_index(d->level) == 0x25 && nw_level_index("37") == 0x25 && nw_level_index("nowhere") < 0);
+    CHECK(d && d->snow.layers == 10 && d->snow.flakes == 512 && d->snow.range == 15.0f && d->snow.size == 512.0f);
+    CHECK(d && d->menu.ncolours == 3 && d->menu.colour[0][0] == 0xE0 && d->menu.colour[1][1] == 0xC0);
+    CHECK(d && d->props.nblink == 4 && d->props.blink_ms > 0 && d->props.lit <= d->props.nblink);
+    NwScene scene;
+    CHECK(d && d->props.scene && nw_scene_read(&scene, d->props.scene, d->props.size));
+    CHECK(scene.nobjects >= 22 && scene.nimages == 1);
+    int garland = nw_scene_material(&scene, "garland");
+    CHECK(garland >= 0 && scene.material[garland].image == 0 && nw_scene_material(&scene, "plain") >= 0);
+    for (int b = 0; d && b < d->props.nblink; b++) {
+        CHECK(nw_scene_material(&scene, d->props.blink[b]) >= 0);
+    }
+    size_t tris = 0;
+    for (uint32_t o = 0; o < scene.nobjects; o++) {
+        const NwSceneObject *obj = &scene.object[o];
+        CHECK(obj->name[0] && obj->mtx[3][3] == 1.0f && obj->mtx[3][1] > 7.0f && obj->mtx[3][1] < 12.0f);
+        for (uint32_t i = 0; i < scene.mesh[obj->mesh].nparts; i++) {
+            tris += scene.mesh[obj->mesh].part[i].mesh.ntris;
+        }
+    }
+    CHECK(tris > 1000);
+    const uint8_t *png = scene.image[0].png;
+    CHECK(scene.image[0].size > 8 && SDL_memcmp(png, "\x89PNG", 4) == 0);
+    nw_scene_free(&scene);
+    static const char cut[] = "NWS1\x00\x00\x00\x00\x01\x00\x00\x00garland";
+    CHECK(!nw_scene_read(&scene, (const uint8_t *)cut, sizeof(cut) - 1) && scene.nmaterials == 0);
+
+    static const char wrap[] = "from = \"12-24\"\nto = \"01-06\"\nlevel = \"hub\"\n[snow]\nlayers = 0\nflakes = 1\n"
+                               "range_milli = 1000\nsize_milli = 1000\ndensity_milli = 0\nfall_milli = 0\n"
+                               "sway_milli = 0\ncolour = 0\n[menu]\nselect = []\n[props]\nblink = []\nblink_ms = 100\n"
+                               "lit = 0\ndim_percent = 0\n";
+    NwSeasonData t;
+    CHECK(nw_holiday_parse(&t, wrap, sizeof(wrap) - 1) && t.from == 1224 && t.to == 106 && !t.menu.ncolours &&
+          !t.props.nblink && !t.props.scene);
+    static const char bad[] = "from = \"13-01\"\nto = \"01-06\"\n";
+    CHECK(!nw_holiday_parse(&t, bad, sizeof(bad) - 1));
+    static const char lit[] = "from = \"12-24\"\nto = \"01-06\"\nlevel = \"hub\"\n[snow]\nlayers = 0\nflakes = 1\n"
+                              "range_milli = 1000\nsize_milli = 1000\ndensity_milli = 0\nfall_milli = 0\n"
+                              "sway_milli = 0\ncolour = 0\n[menu]\nselect = []\n[props]\nblink = [\"a\"]\n"
+                              "blink_ms = 100\nlit = 2\ndim_percent = 0\n";
+    CHECK(!nw_holiday_parse(&t, lit, sizeof(lit) - 1));
+
+    NwRoomLook look;
+    nw_room_look_default(&look);
+    CHECK(nw_room_look_parse(&look, (const char *)nw_holiday_christmas_look_toml, nw_holiday_christmas_look_toml_size));
+    CHECK(!look.grey_vertices && look.dark_keep > 0 && look.dark_keep < 100 && !look.pedestals && !look.logo);
+    size_t size = 0;
+    char *text = nw_room_look_text(&look, &size);
+    NwRoomLook back;
+    nw_room_look_default(&back);
+    CHECK(text && nw_room_look_parse(&back, text, size) && back.dark_keep == look.dark_keep);
+    SDL_free(text);
+
+    CHECK(!nw_holiday_force("easter"));
+    CHECK(nw_holiday_force("christmas") && nw_holiday_forced() == NW_SEASON_CHRISTMAS);
+    s32 level = Level;
+    nw_holiday_level();
+    Level = 0x25;
+    nw_profile_apply(&(NwProfile){ .holiday = true });
+    CHECK(nw_holiday_season() == NW_SEASON_CHRISTMAS && nw_holiday_menu_season() == NW_SEASON_CHRISTMAS);
+    CHECK(nw_holiday_snowfall() == &d->snow && nw_holiday_props() == &d->props && nw_holiday_menu_theme() == &d->menu);
+    Level = 7;
+    CHECK(nw_holiday_season() == NW_SEASON_NONE && nw_holiday_menu_season() == NW_SEASON_CHRISTMAS);
+    CHECK(!nw_holiday_snowfall() && !nw_holiday_props() && nw_holiday_menu_theme() == &d->menu);
+    Level = 0x25;
+    nw_profile_apply(&(NwProfile){ 0 });
+    CHECK(nw_holiday_season() == NW_SEASON_NONE && nw_holiday_menu_season() == NW_SEASON_NONE);
+    CHECK(!nw_holiday_snowfall() && !nw_holiday_props() && !nw_holiday_menu_theme());
+    nw_menu_theme_scope(true);
+    CHECK(nw_menu_theme_table(NULL, 0) == NULL);
+    nw_menu_theme_scope(false);
+    CHECK(nw_holiday_force("off") && nw_holiday_forced() == NW_SEASON_NONE);
+    nw_holiday_level();
+    nw_profile_apply(&(NwProfile){ .holiday = true });
+    CHECK(nw_holiday_season() == NW_SEASON_NONE);
+    CHECK(nw_holiday_force("auto") && nw_holiday_forced() == -1);
+    nw_profile_apply(&(NwProfile){ 0 });
+    Level = level;
 }
 
 static void boss_pics(void)
@@ -781,6 +876,57 @@ static void space_stations(void)
     Level = was_level;
 }
 
+extern u64 LBIT;
+
+static bool slice_list_has_legs(void)
+{
+    for (int n = 0; LDATA->clist[n] != 0xFF; n++) {
+        if (LDATA->clist[n] == 0xA8) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static u64 slice_cut_levbits(void)
+{
+    for (const struct animlist *a = CData[0].anim; a->file; a++) {
+        if (a->action == 0x10 && strcmp(a->file, "f\\cuttop") == 0) {
+            return a->levbits;
+        }
+    }
+    return 0;
+}
+
+static void slice_models(void)
+{
+    struct ldata_s *was_ldata = LDATA;
+    s32 was_level = Level;
+    u64 was_lbit = LBIT, cut = slice_cut_levbits();
+    const s32 levels[] = { 0x11, 0x1E, 0x0A };
+    CHECK(cut != 0);
+    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
+        Level = levels[i];
+        LBIT = (u64)1 << Level;
+        LDATA = &LData[Level];
+        u8 *list = LDATA->clist;
+        nw_profile_apply(&(NwProfile){ 0 });
+        nw_fix_slice_models_before();
+        CHECK(LDATA->clist == list && slice_cut_levbits() == cut);
+        nw_fix_slice_models_after();
+        nw_profile_apply(&(NwProfile){ .bug_fixes = true });
+        nw_fix_slice_models_before();
+        CHECK(slice_list_has_legs() && (slice_cut_levbits() & LBIT));
+        CHECK(Level == 0x0A ? LDATA->clist == list : LDATA->clist != list && LDATA->clist[0] == list[0]);
+        nw_fix_slice_models_after();
+        CHECK(LDATA->clist == list && slice_cut_levbits() == cut);
+    }
+    nw_profile_apply(&(NwProfile){ 0 });
+    LDATA = was_ldata;
+    Level = was_level;
+    LBIT = was_lbit;
+}
+
 static bool space_clock_left(const NwProfile *p, bool progress)
 {
     struct creature_s *clock = &Character[1];
@@ -872,12 +1018,13 @@ static void air_momentum(void)
 {
     NwProfile retail = { 0 }, on = ONLY(air_momentum);
     float step = 0.0072f;
+    float slow = step * (100 - on.movement.crash.air_drift) / 100.0f;
     crash_at(50, &on);
     Character[0].jump = 3;
-    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step * 0.25f, 1e-5f));
+    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - slow, 1e-5f));
     CHECK(near(loop_forward(0.0f, 0.072f), step, 1e-5f));
     Character[0].jump = 0;
-    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step * 0.25f, 1e-5f));
+    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - slow, 1e-5f));
     Character[0].slam = 2;
     CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step, 1e-5f));
     Character[0].slam = 0;
@@ -899,6 +1046,7 @@ static float dash_frame(float forward)
 static void dash_jump(void)
 {
     NwProfile retail = { 0 }, on = ONLY(dash_jump);
+    on.movement.crash.dash_kept = 100;
     float step = 0.0072f;
     struct creature_s *c = &Character[0];
     for (int sprint = 0; sprint <= 2; sprint++) {
@@ -1598,14 +1746,27 @@ static void spin_fruit(void)
     NwProfile retail = { 0 }, on = ONLY(spin_fruit), coco = COCO_ONLY(spin_fruit);
     struct obj_s *obj = &Character[0].obj;
     struct wumpa_s fruit = Wumpa[0];
-    const struct { void (*at)(int, const NwProfile *); const NwProfile *p; s32 slide; float dx; u8 active; } runs[] = {
-        { crash_at, &on, 0, 0.6f, 0 },    { crash_at, &on, 0, 0.8f, 2 }, { crash_at, &retail, 0, 0.6f, 3 },
-        { coco_at, &on, 0, 0.6f, 3 },     { coco_at, &coco, 0, 0.6f, 0 }, { coco_at, &coco, 1, 0.9f, 0 },
-        { crash_at, &on, 1, 0.9f, 2 },
+    const struct {
+        void (*at)(int, const NwProfile *);
+        const NwProfile *p;
+        s32 slide;
+        float dx;
+        u8 active;
+        s32 control;
+        short vehicle;
+    } runs[] = {
+        { crash_at, &on, 0, 0.6f, 0, 0, -1 },    { crash_at, &on, 0, 0.8f, 2, 0, -1 },
+        { crash_at, &retail, 0, 0.6f, 3, 0, -1 }, { coco_at, &on, 0, 0.6f, 3, 0, -1 },
+        { coco_at, &coco, 0, 0.6f, 0, 0, -1 },    { coco_at, &coco, 1, 0.9f, 0, 0, -1 },
+        { crash_at, &on, 1, 0.9f, 2, 0, -1 },     { crash_at, &on, 0, 0.6f, 0, 1, 0x3B },
+        { crash_at, &retail, 0, 0.6f, 3, 1, 0x3B }, { crash_at, &on, 0, 0.6f, 0, 2, -1 },
+        { crash_at, &retail, 0, 0.6f, 3, 2, -1 },
     };
     TimeTrial = 0;
     for (size_t i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
         runs[i].at(50, runs[i].p);
+        VEHICLECONTROL = runs[i].control;
+        Character[0].obj.vehicle = runs[i].vehicle;
         Character[0].slide = (short)runs[i].slide;
         obj->parent = &Character[0];
         obj->radius = 0.25f;
@@ -1618,6 +1779,8 @@ static void spin_fruit(void)
         WumpaCollisions(obj);
         CHECK(Wumpa[0].active == runs[i].active && obj->attack == 2 && obj->radius == 0.25f);
     }
+    VEHICLECONTROL = 0;
+    Character[0].obj.vehicle = -1;
     Wumpa[0] = fruit;
 }
 
@@ -3005,6 +3168,83 @@ static void plane_fire_rate(void)
     Level = 0;
 }
 
+extern f32 WBBULLETSPEED;
+s32 CollideGliderBullets(struct nuvec_s *pos, f32 radius, s32 enemy, f32 yscale, s32 debris, s32 reflect);
+
+static struct gliderbullet_s *plane_shot_at(const NwProfile *p, int level)
+{
+    nw_profile_apply(p);
+    Level = level;
+    FlyingLevelExtro = WBIntroOn = 0;
+    FlyingLevelCompleteTimer = 1.5f;
+    player = &Character[0];
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    PlayerGlider.Cre = &Character[0];
+    for (int i = 0; i < 64; i++) {
+        FreeGliderBulletList[i] = &GliderBullet[i];
+    }
+    FreeGliderBulletNum = 64;
+    UsedGliderBulletNum = 0;
+    memset(&glide_pad, 0, sizeof(glide_pad));
+    glide_pad.paddata = 0x40;
+    GliderFire(&PlayerGlider, &glide_pad);
+    return UsedGliderBulletNum == 1 ? UsedGliderBulletList[0] : NULL;
+}
+
+static bool plane_swept_hit(const NwProfile *p, s16 life, s16 lastlife)
+{
+    nw_profile_apply(p);
+    Level = 0xD;
+    for (int i = 0; i < 64; i++) {
+        FreeGliderBulletList[i] = &GliderBullet[i];
+    }
+    FreeGliderBulletNum = 63;
+    UsedGliderBulletNum = 1;
+    UsedGliderBulletList[0] = &GliderBullet[63];
+    memset(&GliderBullet[63], 0, sizeof(GliderBullet[63]));
+    GliderBullet[63].mtx._32 = -3.0f;
+    GliderBullet[63].vel.z = -3.0f;
+    GliderBullet[63].life = life;
+    GliderBullet[63].lastlife = lastlife;
+    struct nuvec_s target = { 0.0f, 0.0f, -1.5f };
+    s32 hit = CollideGliderBullets(&target, 0.6f, 0, 1.0f, 0, 0);
+    CHECK(hit ? UsedGliderBulletNum == 0 : UsedGliderBulletNum == 1 && GliderBullet[63].mtx._32 == -3.0f);
+    return hit != 0;
+}
+
+static void plane_bullets(void)
+{
+    NwProfile retail = { 0 }, tuned = PLANE_ONLY(bullets);
+    tuned.movement.plane.bullet_speed = 200;
+    tuned.movement.plane.bullet_reach = 150;
+    const int levels[] = { 0xD, 0x18 };
+    for (int hz = 50; hz <= 60; hz += 10) {
+        nw_hz_set(hz);
+        for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
+            struct gliderbullet_s *b = plane_shot_at(&retail, levels[i]);
+            CHECK(b != NULL);
+            float speed = b ? NuVecMag(&b->vel) : 0.0f, reach = b ? speed * b->life : 0.0f;
+            b = plane_shot_at(&tuned, levels[i]);
+            CHECK(b && near(NuVecMag(&b->vel), speed * 2.0f, 1e-4f));
+            CHECK(b && near(NuVecMag(&b->vel) * b->life, reach * 1.5f, speed) && b->lastlife == b->life + 1);
+            CHECK(WBBULLETSPEED == 200.0f);
+        }
+        plane_shot_at(&tuned, 0x1A);
+        CHECK(UsedGliderBulletNum == 2 && !nw_plane_fire(&PlayerGlider, &glide_pad));
+    }
+    NwProfile sweep = tuned;
+    sweep.movement.plane.bullet_speed = 300;
+    CHECK(plane_swept_hit(&sweep, 10, 20));
+    CHECK(!plane_swept_hit(&sweep, 10, 11));
+    sweep.movement.plane.bullet_speed = 100;
+    CHECK(!plane_swept_hit(&sweep, 10, 20));
+    CHECK(!plane_swept_hit(&retail, 10, 20));
+    nw_profile_apply(&retail);
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    UsedGliderBulletNum = 0;
+    Level = 0;
+}
+
 extern f32 Level_GliderSpeed;
 extern f32 WBTILTXSCALE;
 extern f32 WBTILTZSCALE;
@@ -4134,7 +4374,7 @@ static void cheats(void)
     InvincibilityCHEAT = 0;
 }
 
-extern s32 gamecut, gamecut_newlevel;
+extern s32 gamecut, gamecut_newlevel, gamecut_hack, last_hub;
 void GetSpaceCut(s32 last, s32 next);
 
 static bool boss_cut_plays(u16 before, u16 after, s32 last)
@@ -4149,11 +4389,27 @@ static bool boss_cut_plays(u16 before, u16 after, s32 last)
     return gamecut == 5 && new_level == 0x28 && gamecut_newlevel == 0x25;
 }
 
+static bool boss_cut_lands_on_pad(void)
+{
+    struct nuvec_s pos;
+    Level = 0x25;
+    GameMode = 1;
+    gamecut_hack = 1;
+    last_level = 0x28;
+    last_hub = -1;
+    new_lev_flags = 0;
+    PlayerStartPos(&Character[0], &pos);
+    CHECK(GameMode == 1 && gamecut_hack == 0);
+    return last_level == 0x15 && last_hub == 0;
+}
+
 static void boss_cut(void)
 {
     struct game_s game = Game;
     NwProfile profile = nw_profile;
     s32 level = Level, demo = Demo, next = new_level, cut = gamecut, cut_next = gamecut_newlevel;
+    s32 mode = GameMode, last = last_level, hub = last_hub;
+    signed char boss_hub = LData[0x15].hub;
 
     Demo = 0;
     Game.cutbits = 0;
@@ -4168,7 +4424,22 @@ static void boss_cut(void)
     CHECK(!boss_cut_plays(0x800, 0, 0x28));
     GetSpaceCut(0x15, 0x25);
     CHECK(gamecut == -1 && Game.cutbits == 0);
+    LData[0x15].hub = 0;
+    nw_profile.first_boss_cut = false;
+    CHECK(!boss_cut_lands_on_pad() && last_level == -1 && last_hub == -1);
+    nw_profile.first_boss_cut = true;
+    CHECK(boss_cut_lands_on_pad());
+    GameMode = 0;
+    gamecut_hack = 0;
+    last_level = 0x15;
+    last_hub = 0;
+    PlayerStartPos(&Character[0], &(struct nuvec_s){ 0 });
+    CHECK(GameMode == 0 && last_level == 0x15 && last_hub == 0);
 
+    LData[0x15].hub = boss_hub;
+    GameMode = mode;
+    last_level = last;
+    last_hub = hub;
     Game = game;
     nw_profile = profile;
     Level = level;
@@ -4271,6 +4542,7 @@ int main(void)
     air_indicator();
     boss_health();
     boss_pics();
+    holiday();
     vehicle_hints();
     vehicle_hints_once();
     steadycam();
@@ -4294,6 +4566,7 @@ int main(void)
     ground_slam();
     finish_top();
     space_stations();
+    slice_models();
     space_clock();
     coco_jump();
     coco_double_jump();
@@ -4318,6 +4591,7 @@ int main(void)
     plane_steering();
     plane_aim();
     plane_fire_rate();
+    plane_bullets();
     plane_speed();
     space_steering();
     space_roll();

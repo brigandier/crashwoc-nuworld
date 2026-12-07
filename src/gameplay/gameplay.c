@@ -7,6 +7,7 @@
 #include "gameplay/air.h"
 #include "gameplay/bosspics.h"
 #include "gameplay/cheats.h"
+#include "gameplay/fixes.h"
 #include "gameplay/ground.h"
 #include "gameplay/jeep.h"
 #include "gameplay/monkeybars.h"
@@ -115,6 +116,7 @@ void nw_profile_apply(const NwProfile *p)
     nw_ground_apply();
     nw_sub_apply();
     nw_jeep_apply();
+    nw_fix_music_loops();
 }
 
 void nw_profile_request(const NwProfile *p)
@@ -147,6 +149,7 @@ static void nw_profile_poll(void)
         nw_profile.subtitles = p.subtitles;
         nw_profile.title_subtitles = p.title_subtitles;
         nw_profile.bug_fixes = p.bug_fixes;
+        nw_profile.holiday = p.holiday;
         nw_profile.hitboxes = p.hitboxes;
         nw_profile.boss_pics = p.boss_pics;
         nw_profile.level_previews = p.level_previews;
@@ -155,6 +158,7 @@ static void nw_profile_poll(void)
         nw_ground_apply();
         nw_sub_apply();
         nw_jeep_apply();
+        nw_fix_music_loops();
         nw_boss_pics_apply();
         nw_previews_level();
     }

@@ -278,6 +278,8 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game]\nvehicle_hints = false\n", &s) && !s.vehicle_hints);
     CHECK(s.bug_fixes);
     CHECK(read_text("[game]\nbug_fixes = false\n", &s) && !s.bug_fixes);
+    CHECK(s.holiday);
+    CHECK(read_text("[game]\nholiday = false\n", &s) && !s.holiday);
     CHECK(!s.long_time_names);
     CHECK(read_text("[game]\nlong_time_names = true\n", &s) && s.long_time_names);
     nw_settings_defaults(&s);
@@ -341,6 +343,10 @@ int main(int argc, char *argv[])
     CHECK(s.fog == 60 && kept == 40);
     nw_settings_level_fog(&s, -1, &kept);
     CHECK(s.fog == 40 && kept == -1);
+    nw_settings_level_fog(&s, NW_SETTINGS_FAHRENHEIT_LEVEL, &kept);
+    CHECK(s.fog == 100 && kept == 40);
+    nw_settings_level_fog(&s, -1, &kept);
+    CHECK(s.fog == 40 && kept == -1);
     nw_settings_defaults(&s);
     CHECK(s.movement.monkey_bar_speed == ((NwMovement)NW_MOVEMENT_NHANCED).monkey_bar_speed);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 150\n", &s) && s.movement.monkey_bar_speed == 150);
@@ -357,20 +363,20 @@ int main(int argc, char *argv[])
     NW_CRASH_MOVEMENT(CRASH_SWITCH, CRASH_FLAG, CRASH_VALUE)
     NW_MECH_MOVEMENT(MECH_SWITCH, MECH_FLAG, MECH_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.crash.run_speed &&
-          !s.movement.crash.air_jump && s.movement.crash.air_jump_ledge && s.movement.crash.run_top == 120);
+          !s.movement.crash.jump_fall && s.movement.crash.air_jump_ledge && s.movement.crash.run_top == 120);
     CHECK(!s.movement.mech.stand_jump && !s.movement.mech.hitbox && s.movement.mech.shot_tap &&
           s.movement.mech.shot_stop_ms == 25);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
-          s.movement.crash.grip && s.movement.crash.air_jump && s.movement.mech.stand_jump);
+          s.movement.crash.grip && s.movement.crash.jump_fall && s.movement.mech.stand_jump);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.mech]\naim_fast = true\n", &s) &&
-          !s.movement.crash.air_jump && s.movement.mech.aim_fast && s.movement.mech.stand_jump);
+          !s.movement.crash.jump_fall && s.movement.mech.aim_fast && s.movement.mech.stand_jump);
     NW_COCO_MOVEMENT(COCO_SWITCH, COCO_FLAG, COCO_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.coco.run_speed &&
           !s.movement.coco.grip && s.movement.coco.run_top == 110);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.coco.grip && s.movement.coco.run_speed && !s.movement.coco.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.coco]\ngrip = false\n", &s) &&
-          !s.movement.coco.grip && s.movement.coco.run_speed && !s.movement.crash.air_jump);
+          !s.movement.coco.grip && s.movement.coco.run_speed && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.coco.grip);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.crash.jump_fall &&
           !s.movement.crash.run_speed);
@@ -380,7 +386,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.submarine.speed);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.submarine]\nhitbox = true\n", &s) &&
-          s.movement.submarine.hitbox && !s.movement.crash.air_jump);
+          s.movement.submarine.hitbox && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.submarine.turning);
     NW_JEEP_MOVEMENT(JEEP_SWITCH, JEEP_FLAG, JEEP_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.jeep.steering &&
@@ -388,7 +394,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.jeep.steering);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.jeep]\nspeed = false\n", &s) &&
-          !s.movement.jeep.speed && s.movement.jeep.steering && !s.movement.crash.air_jump);
+          !s.movement.jeep.speed && s.movement.jeep.steering && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.jeep.steering);
     NW_ATLAS_MOVEMENT(ATLAS_SWITCH, ATLAS_FLAG, ATLAS_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.atlasphere.brake &&
@@ -397,7 +403,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.atlasphere.brake && !s.movement.atlasphere.edge_guard);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.atlasphere]\nedge_guard = true\n", &s) &&
-          s.movement.atlasphere.brake && s.movement.atlasphere.edge_guard && !s.movement.crash.air_jump);
+          s.movement.atlasphere.brake && s.movement.atlasphere.edge_guard && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && !s.movement.atlasphere.edge_guard &&
           s.movement.atlasphere.brake && s.movement.atlasphere.steer_turn == 250);
     NW_FIREFLY_MOVEMENT(FIREFLY_SWITCH, FIREFLY_FLAG, FIREFLY_VALUE)
@@ -406,15 +412,15 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.firefly.lock_on && s.movement.firefly.steering);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.firefly]\nsteering = false\n", &s) &&
-          s.movement.firefly.lock_on && !s.movement.firefly.steering && !s.movement.crash.air_jump);
+          s.movement.firefly.lock_on && !s.movement.firefly.steering && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.firefly.steering);
     NW_PLANE_MOVEMENT(PLANE_SWITCH, PLANE_FLAG, PLANE_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.plane.steering &&
           !s.movement.plane.aim && !s.movement.plane.push_dive && s.movement.plane.pitch_response == 200);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
-          s.movement.plane.steering && s.movement.plane.speed);
-    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.plane]\nspeed = false\n", &s) &&
-          s.movement.plane.steering && !s.movement.plane.speed && !s.movement.crash.air_jump);
+          s.movement.plane.steering && s.movement.plane.bullets);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.plane]\nbullets = false\n", &s) &&
+          s.movement.plane.steering && !s.movement.plane.bullets && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.plane.steering);
     NW_SPACE_MOVEMENT(SPACE_SWITCH, SPACE_FLAG, SPACE_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.spacefighter.steering &&
@@ -423,7 +429,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.spacefighter.steering && s.movement.spacefighter.aim);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.spacefighter]\nroll = false\n", &s) &&
-          !s.movement.spacefighter.roll && s.movement.spacefighter.aim && !s.movement.crash.air_jump);
+          !s.movement.spacefighter.roll && s.movement.spacefighter.aim && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.spacefighter.aim_assist);
     NW_JETPACK_MOVEMENT(JETPACK_SWITCH, JETPACK_FLAG, JETPACK_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.jetpack.control &&
@@ -431,7 +437,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.jetpack.control && s.movement.jetpack.rotor);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.jetpack]\nrotor = false\n", &s) &&
-          s.movement.jetpack.control && !s.movement.jetpack.rotor && !s.movement.crash.air_jump);
+          s.movement.jetpack.control && !s.movement.jetpack.rotor && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.jetpack.rotor);
     NW_TT_MOVEMENT(TT_SWITCH, TT_SWITCH, TT_SWITCH)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.time_trial.no_masks &&
@@ -439,7 +445,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.time_trial.no_masks && s.movement.time_trial.no_fruit_clock);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.time_trial]\nno_masks = false\n", &s) &&
-          !s.movement.time_trial.no_masks && s.movement.time_trial.no_fruit_clock && !s.movement.crash.air_jump);
+          !s.movement.time_trial.no_masks && s.movement.time_trial.no_fruit_clock && !s.movement.crash.jump_fall);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.time_trial.no_masks);
 
     CHECK(read_speed("[game]\nhz = 50\npal_60hz = false\nhardware_speed = true\n") == 1);
