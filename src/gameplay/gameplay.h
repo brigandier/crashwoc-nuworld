@@ -281,26 +281,35 @@ typedef enum NwMovementProfile {
 
 NwMovementProfile nw_movement_profile(const NwMovement *m);
 
+#define NW_GAME_SWITCHES(X) \
+    X(bool, subtitles, false) \
+    X(bool, title_subtitles, false) \
+    X(bool, air_indicator, true) \
+    X(bool, boss_health, true) \
+    X(bool, wombat, true) \
+    X(bool, hub_minigame, true) \
+    X(bool, loading_minigame, false) \
+    X(bool, long_time_names, false) \
+    X(bool, relic_spin, true) \
+    X(int, camera_stability, 50) /* % of a jump the camera ignores; 0 = retail */ \
+    X(bool, hub_gem, true) \
+    X(bool, first_boss_cut, true) \
+    X(bool, vehicle_hints, true) \
+    X(bool, bug_fixes, true) \
+    X(bool, holiday, true)
+
+#define NW_GAME_SWITCHES_UNSAVED(X) \
+    X(bool, hitboxes, false) \
+    X(bool, boss_pics, true) \
+    X(bool, level_previews, true)
+
+#define NW_SWITCH_FIELD(type, f, def) type f;
+
 typedef struct NwProfile {
     bool title_menu;
     NwMovement movement;
-    bool air_indicator;
-    bool boss_health;
-    bool wombat;        /* a new game named WOMBAT starts with everything open, as on the GameCube and Xbox */
-    bool hub_minigame;
-    bool loading_minigame;
-    bool long_time_names; /* up to 8 letters, not 3 (port/names.h) */
-    bool relic_spin;
-    int camera_stability; /* % of a jump the camera ignores; 0 = retail */
-    bool hub_gem;
-    bool first_boss_cut;
-    bool vehicle_hints;
-    bool subtitles, title_subtitles;
-    bool bug_fixes;
-    bool holiday;
-    bool hitboxes;      /* not saved */
-    bool boss_pics;     /* not saved */
-    bool level_previews;
+    NW_GAME_SWITCHES(NW_SWITCH_FIELD)
+    NW_GAME_SWITCHES_UNSAVED(NW_SWITCH_FIELD)
 } NwProfile;
 
 extern NwProfile nw_profile;

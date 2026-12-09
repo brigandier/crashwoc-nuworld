@@ -237,12 +237,13 @@ static void air_indicator(void)
     nw_profile_apply(&(NwProfile){ 0 });
     CHECK(!nw_profile.air_indicator);
     nw_air_indicator_draw(&jumper);
-    nw_profile_apply(&(NwProfile){ .air_indicator = true });
+    nw_profile_apply(&(NwProfile){ .title_menu = true, .air_indicator = true });
     CHECK(nw_profile.air_indicator);
     nw_profile_request(&(NwProfile){ .air_indicator = false });
     CHECK(nw_profile.air_indicator);
     nw_gameplay_swap();
-    CHECK(!nw_profile.air_indicator);
+    CHECK(!nw_profile.air_indicator && nw_profile.title_menu);
+    nw_profile_apply(&(NwProfile){ 0 });
 }
 
 static void boss_health(void)
