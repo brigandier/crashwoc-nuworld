@@ -156,7 +156,7 @@ static void profiles(void)
     CHECK(text && SDL_strstr(text, "name = \"Mine\"") && SDL_strstr(text, "[game.movement.spacefighter]"));
     CHECK(text && nw_settings_profile_read(text, size, &m, name, sizeof(name)) == NW_PARTS_ALL);
     CHECK(SDL_strcmp(name, "Mine") == 0 && m.monkey_bar_speed == nhanced.monkey_bar_speed && m.crash.jump_fall &&
-          m.crash.slide_ms == nhanced.crash.slide_ms && m.coco.grip && m.spacefighter.aim_assist);
+          m.crash.slide_ms == nhanced.crash.slide_ms && m.coco.grip && m.spacefighter.roll);
     SDL_free(text);
 
     NwMovement coco = nhanced;
@@ -364,7 +364,7 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.crash.run_speed &&
           !s.movement.crash.jump_fall && s.movement.crash.air_jump_ledge && s.movement.crash.run_top == 120);
     CHECK(!s.movement.mech.stand_jump && !s.movement.mech.hitbox && s.movement.mech.shot_tap &&
-          s.movement.mech.shot_stop_ms == 25);
+          s.movement.mech.shot_stop_ms == 200);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
           s.movement.crash.grip && s.movement.crash.jump_fall && s.movement.mech.stand_jump);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.mech]\naim_fast = true\n", &s) &&
@@ -426,10 +426,10 @@ int main(int argc, char *argv[])
           !s.movement.spacefighter.aim_assist && s.movement.spacefighter.aim_sweep &&
           s.movement.spacefighter.pitch_speed == 250);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
-          s.movement.spacefighter.steering && s.movement.spacefighter.aim);
+          s.movement.spacefighter.steering && s.movement.spacefighter.roll);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.spacefighter]\nroll = false\n", &s) &&
-          !s.movement.spacefighter.roll && s.movement.spacefighter.aim && !s.movement.crash.jump_fall);
-    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.spacefighter.aim_assist);
+          !s.movement.spacefighter.roll && s.movement.spacefighter.steering && !s.movement.crash.jump_fall);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.spacefighter.steering);
     NW_JETPACK_MOVEMENT(JETPACK_SWITCH, JETPACK_FLAG, JETPACK_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.jetpack.control &&
           !s.movement.jetpack.rotor && s.movement.jetpack.accel == 200);

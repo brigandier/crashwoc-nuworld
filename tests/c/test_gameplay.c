@@ -1991,6 +1991,7 @@ static void mech_aim(void)
 {
     NwProfile retail = { 0 }, fast = MECH_ONLY(aim_fast), assist = MECH_ONLY(aim_assist);
     struct creature_s *c = &Character[0];
+    fast.movement.mech.aim_speed = 200;
     mech_at(50, &fast);
     c->target = 1;
     c->obj.pad_speed = MechMoveInfo.RUNSPEED;
