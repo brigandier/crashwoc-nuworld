@@ -41,6 +41,7 @@ typedef struct NwSettings {
     bool boss_health;
     bool wombat;         /* the WOMBAT name opens everything in a new game */
     bool hub_minigame;
+    bool loading_minigame; /* the prototype's minigame on level and warp room loads, held for the PS2's time */
     bool long_time_names; /* up to 8 letters instead of 3 */
     bool relic_spin;
     int camera_stability; /* % of a jump the camera ignores; 0 = retail */

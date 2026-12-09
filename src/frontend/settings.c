@@ -325,7 +325,7 @@ static const NwSettingKey nw_settings_keys[] = {
       .help = "auto (Windows and the driver pick, NuWorld asks for the faster card) or a card name from the "
               "Video menu (Windows); next start" },
     { .table = "game", .name = "hardware_speed", .kind = NW_SETTING_BOOL, NW_FIELD(hardware_speed),
-      .help = "true: PS2 disc and sound load times" },
+      .help = "true: PS2 load times for level and warp room loads and the sound driver" },
     { .table = "game", .name = "subtitles", .kind = NW_SETTING_BOOL, NW_FIELD(subtitles),
       .help = "true: subtitles in the selected game language" },
     { .table = "game", .name = "title_subtitles", .kind = NW_SETTING_BOOL, NW_FIELD(title_subtitles),
@@ -339,7 +339,9 @@ static const NwSettingKey nw_settings_keys[] = {
     { .table = "game", .name = "wombat", .kind = NW_SETTING_BOOL, NW_FIELD(wombat),
       .help = "true: new game named WOMBAT starts with everything open, as on GameCube and Xbox" },
     { .table = "game", .name = "hub_minigame", .kind = NW_SETTING_BOOL, NW_FIELD(hub_minigame),
-      .help = "true: Crunch on the warp room top floor; X next to him plays the cut loading screen minigame" },
+      .help = "true: Crunch on the warp room top floor; X next to him plays the loading minigame against the clock" },
+    { .table = "game", .name = "loading_minigame", .kind = NW_SETTING_BOOL, NW_FIELD(loading_minigame),
+      .help = "true: the 9/11/2001 prototype's minigame while a level or the warp room loads, as long as on the PS2" },
     { .table = "game", .name = "long_time_names", .kind = NW_SETTING_BOOL, NW_FIELD(long_time_names),
       .help = "true: time trial names up to 8 letters; false: 3, as on PS2" },
     { .table = "game", .name = "relic_spin", .kind = NW_SETTING_BOOL, NW_FIELD(relic_spin),
@@ -422,6 +424,7 @@ void nw_settings_defaults(NwSettings *s)
     s->boss_health = true;
     s->wombat = true;
     s->hub_minigame = true;
+    s->loading_minigame = false;
     s->long_time_names = false;
     s->relic_spin = true;
     s->camera_stability = 50;

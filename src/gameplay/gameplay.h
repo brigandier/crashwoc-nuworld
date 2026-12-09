@@ -288,6 +288,7 @@ typedef struct NwProfile {
     bool boss_health;
     bool wombat;        /* a new game named WOMBAT starts with everything open, as on the GameCube and Xbox */
     bool hub_minigame;
+    bool loading_minigame;
     bool long_time_names; /* up to 8 letters, not 3 (port/names.h) */
     bool relic_spin;
     int camera_stability; /* % of a jump the camera ignores; 0 = retail */

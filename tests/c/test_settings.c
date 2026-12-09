@@ -271,6 +271,8 @@ int main(int argc, char *argv[])
     nw_settings_defaults(&s);
     CHECK(s.hub_minigame);
     CHECK(read_text("[game]\nhub_minigame = false\n", &s) && !s.hub_minigame);
+    CHECK(!s.loading_minigame);
+    CHECK(read_text("[game]\nloading_minigame = true\n", &s) && s.loading_minigame);
     CHECK(s.first_boss_cut);
     CHECK(read_text("[game]\nfirst_boss_cut = false\n", &s) && !s.first_boss_cut);
     CHECK(s.vehicle_hints);

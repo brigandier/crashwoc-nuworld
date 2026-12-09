@@ -139,6 +139,7 @@ static void nw_profile_poll(void)
         nw_profile.boss_health = p.boss_health;
         nw_profile.wombat = p.wombat;
         nw_profile.hub_minigame = p.hub_minigame;
+        nw_profile.loading_minigame = p.loading_minigame;
         nw_profile.long_time_names = p.long_time_names;
         nw_profile.relic_spin = p.relic_spin;
         nw_profile.camera_stability = p.camera_stability;
