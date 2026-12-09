@@ -1084,28 +1084,21 @@ static void nw_boot_time_trial(void *user)
 #undef NW_BOOT_VALUE_ITEM
 #undef NW_BOOT_PERCENT_ITEM
 
-/* Applied by the game thread at its next swap. */
-static void nw_boot_request(const NwSettings *s, bool hitboxes, bool boss_pics, bool level_previews)
+static void nw_boot_menu(const char *menu, NwSettings *s, bool presence)
 {
-    nw_profile_request(&(NwProfile){ .movement = s->movement,
-                                     .air_indicator = s->air_indicator,
-                                     .boss_health = s->boss_health,
-                                     .wombat = s->wombat,
-                                     .hub_minigame = s->hub_minigame,
-                                     .loading_minigame = s->loading_minigame,
-                                     .long_time_names = s->long_time_names,
-                                     .relic_spin = s->relic_spin,
-                                     .camera_stability = s->camera_stability,
-                                     .hub_gem = s->hub_gem,
-                                     .first_boss_cut = s->first_boss_cut,
-                                     .vehicle_hints = s->vehicle_hints,
-                                     .subtitles = s->subtitles,
-                                     .title_subtitles = s->title_subtitles,
-                                     .bug_fixes = s->bug_fixes,
-                                     .holiday = s->holiday,
-                                     .hitboxes = hitboxes,
-                                     .boss_pics = boss_pics,
-                                     .level_previews = level_previews });
+    size_t count;
+    const NwMenuEntry *e = nw_settings_menu(&count);
+    for (size_t i = 0; i < count; i++, e++) {
+        if (SDL_strcmp(e->menu, menu) != 0 || (e->shown == NW_MENU_PLAY && !presence) ||
+            (e->shown == NW_MENU_NUWORLD && nw_run_retail())) {
+            continue;
+        }
+        if (e->field == NW_MENU_SECTION) {
+            nw_debug_section(menu, e->label);
+        } else {
+            nw_debug_toggle(menu, e->label, (bool *)((char *)s + e->field));
+        }
+    }
 }
 
 static void nw_boot_camera(void *user)
@@ -1266,61 +1259,20 @@ static int nw_boot(const char *data_dir, int hardware_speed, float aspect, NwPla
                     nw_pad_script ? "--pad-script" : "--revision 1.03");
         nw_holiday_forced_on();
     } else {
-        nw_profile_apply(&(NwProfile){ .title_menu = !settings.retail_menu,
-                                       .movement = settings.movement,
-                                       .air_indicator = settings.air_indicator,
-                                       .boss_health = settings.boss_health,
-                                       .wombat = settings.wombat,
-                                       .hub_minigame = settings.hub_minigame,
-                                       .loading_minigame = settings.loading_minigame,
-                                       .long_time_names = settings.long_time_names,
-                                       .relic_spin = settings.relic_spin,
-                                       .camera_stability = settings.camera_stability,
-                                       .hub_gem = settings.hub_gem,
-                                       .first_boss_cut = settings.first_boss_cut,
-                                       .vehicle_hints = settings.vehicle_hints,
-                                       .subtitles = settings.subtitles,
-                                       .title_subtitles = settings.title_subtitles,
-                                       .bug_fixes = settings.bug_fixes,
-                                       .holiday = settings.holiday,
-                                       .boss_pics = true,
-                                       .level_previews = true });
+        NwProfile profile = nw_settings_profile(&settings);
+        nw_profile_apply(&profile);
     }
     nw_wide_set(nw_video_start(&platform, &settings), settings.hud);
     nw_debug_panel("Settings", "Audio", nw_boot_audio, &settings, false);
     nw_control_panel_start(&settings.controls);
-    nw_debug_toggle("Settings/System", "PS2 load times (hardware speed)", &settings.hardware_speed);
-    if (presence) {
-        nw_debug_toggle("Settings/System", "Discord Rich Presence", &settings.discord);
-        nw_debug_toggle("Settings/System", "Check for updates", &settings.updates);
-    }
+    nw_boot_menu("Settings/System", &settings, presence);
     nw_debug_panel("Gameplay", "Camera", nw_boot_camera, &settings, false);
     if (!nw_run_retail()) {
         nw_cheat_panel_start();
     }
-    nw_debug_section("Gameplay", "HUD");
-    nw_debug_toggle("Gameplay", "Air indicator", &settings.air_indicator);
-    nw_debug_toggle("Gameplay", "Boss health visuals", &settings.boss_health);
-    nw_debug_section("Gameplay", "Hints and fixes");
-    nw_debug_toggle("Gameplay", "Vehicle control hints", &settings.vehicle_hints);
-    nw_debug_toggle("Gameplay", "PS2 bug fixes", &settings.bug_fixes);
-    bool hitboxes = false, hitboxes_shown = false, boss_pics = true, boss_pics_shown = true;
-    bool level_previews = true, level_previews_shown = true;
-    nw_debug_section("Extras", "Minigames");
-    nw_debug_toggle("Extras", "Crunch loading minigame", &settings.hub_minigame);
-    nw_debug_toggle("Extras", "Play minigame on loading screen", &settings.loading_minigame);
-    if (!nw_run_retail()) {
-        nw_debug_section("Extras", "Warp Room");
-        nw_debug_toggle("Extras", "Show boss level previews", &boss_pics);
-        nw_debug_toggle("Extras", "Show new level previews", &level_previews);
-    }
-    nw_debug_section("Extras", "Story");
-    nw_debug_toggle("Extras", "Play unused Aku Aku cutscene", &settings.first_boss_cut);
-    nw_debug_section("Extras", "Fun");
-    nw_debug_toggle("Extras", "Holiday changes", &settings.holiday);
-    nw_debug_toggle("Extras", "WOMBAT cheat", &settings.wombat);
-    nw_debug_toggle("Time Trials", "Names of up to 8 letters", &settings.long_time_names);
-    nw_debug_toggle("Time Trials", "Turning relic on records", &settings.relic_spin);
+    nw_boot_menu("Gameplay", &settings, presence);
+    nw_boot_menu("Extras", &settings, presence);
+    nw_boot_menu("Time Trials", &settings, presence);
     nw_debug_section("N. Hanced Movement", "Characters");
     nw_debug_panel_key("N. Hanced Movement", "Crash", SDL_SCANCODE_F2, nw_boot_movement, &settings);
     nw_debug_panel_key("N. Hanced Movement", "Coco", SDL_SCANCODE_F10, nw_boot_coco, &settings);
@@ -1353,9 +1305,7 @@ static int nw_boot(const char *data_dir, int hardware_speed, float aspect, NwPla
         SDL_free(saves);
         SDL_free(root);
     }
-    if (!nw_run_retail()) {
-        nw_debug_toggle("Debug", "Hitboxes", &hitboxes);
-    }
+    nw_boot_menu("Debug", &settings, presence);
     nw_backend_debug_menu();
     {
         char *root = nw_data_root(data_dir);
@@ -1430,39 +1380,15 @@ static int nw_boot(const char *data_dir, int hardware_speed, float aspect, NwPla
             }
             nw_audio_set_buses(settings.master_volume, settings.voice_volume);
             nw_input_set_controls(&settings.controls);
-            if (!nw_run_retail() &&
-                (SDL_memcmp(&settings.movement, &applied.movement, sizeof(settings.movement)) != 0 ||
-                 settings.air_indicator != applied.air_indicator ||
-                 settings.boss_health != applied.boss_health ||
-                 settings.wombat != applied.wombat ||
-                 settings.hub_minigame != applied.hub_minigame ||
-                 settings.loading_minigame != applied.loading_minigame ||
-                 settings.long_time_names != applied.long_time_names ||
-                 settings.relic_spin != applied.relic_spin ||
-                 settings.camera_stability != applied.camera_stability ||
-                 settings.hub_gem != applied.hub_gem ||
-                 settings.first_boss_cut != applied.first_boss_cut ||
-                 settings.vehicle_hints != applied.vehicle_hints ||
-                 settings.subtitles != applied.subtitles ||
-                 settings.title_subtitles != applied.title_subtitles ||
-                 settings.bug_fixes != applied.bug_fixes ||
-                 settings.holiday != applied.holiday)) {
-                nw_boot_request(&settings, hitboxes, boss_pics, level_previews);
-                hitboxes_shown = hitboxes;
-                boss_pics_shown = boss_pics;
-                level_previews_shown = level_previews;
-            }
             nw_video_apply(&settings, &applied);
-            applied = settings;
             unsaved = true;
             changed = SDL_GetTicks();
         }
-        if (hitboxes != hitboxes_shown || boss_pics != boss_pics_shown || level_previews != level_previews_shown) {
-            nw_boot_request(&settings, hitboxes, boss_pics, level_previews);
-            hitboxes_shown = hitboxes;
-            boss_pics_shown = boss_pics;
-            level_previews_shown = level_previews;
+        if (!nw_run_retail() && !nw_settings_profile_equal(&settings, &applied)) {
+            NwProfile profile = nw_settings_profile(&settings);
+            nw_profile_request(&profile);
         }
+        applied = settings;
         if (unsaved && SDL_GetTicks() - changed >= NW_SETTINGS_SAVE_MS) {
             nw_boot_store(data_dir, &settings, fog_kept);
             unsaved = false;

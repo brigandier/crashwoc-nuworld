@@ -415,24 +415,13 @@ static const NwSettingKey nw_settings_keys[] = {
 
 void nw_settings_defaults(NwSettings *s)
 {
-    s->subtitles = false;
-    s->title_subtitles = false;
     s->hardware_speed = false;
     s->retail_menu = false;
     s->movement = (NwMovement)NW_MOVEMENT_NHANCED;
-    s->air_indicator = true;
-    s->boss_health = true;
-    s->wombat = true;
-    s->hub_minigame = true;
-    s->loading_minigame = false;
-    s->long_time_names = false;
-    s->relic_spin = true;
-    s->camera_stability = 50;
-    s->hub_gem = true;
-    s->first_boss_cut = true;
-    s->vehicle_hints = true;
-    s->bug_fixes = true;
-    s->holiday = true;
+#define NW_SWITCH_DEFAULT(type, f, def) s->f = def;
+    NW_GAME_SWITCHES(NW_SWITCH_DEFAULT)
+    NW_GAME_SWITCHES_UNSAVED(NW_SWITCH_DEFAULT)
+#undef NW_SWITCH_DEFAULT
     s->master_volume = 100;
     s->voice_volume = 100;
     s->discord = true;
@@ -470,6 +459,58 @@ bool nw_settings_equal(const NwSettings *a, const NwSettings *b)
         }
     }
     return true;
+}
+
+NwProfile nw_settings_profile(const NwSettings *s)
+{
+    NwProfile p = { .title_menu = !s->retail_menu, .movement = s->movement };
+#define NW_SWITCH_COPY(type, f, def) p.f = s->f;
+    NW_GAME_SWITCHES(NW_SWITCH_COPY)
+    NW_GAME_SWITCHES_UNSAVED(NW_SWITCH_COPY)
+#undef NW_SWITCH_COPY
+    return p;
+}
+
+bool nw_settings_profile_equal(const NwSettings *a, const NwSettings *b)
+{
+#define NW_SWITCH_SAME(type, f, def) &&a->f == b->f
+    return SDL_memcmp(&a->movement, &b->movement, sizeof(a->movement)) == 0 NW_GAME_SWITCHES(NW_SWITCH_SAME)
+        NW_GAME_SWITCHES_UNSAVED(NW_SWITCH_SAME);
+#undef NW_SWITCH_SAME
+}
+
+#define NW_MENU_FIELD(f) .field = offsetof(NwSettings, f)
+
+static const NwMenuEntry nw_settings_menus[] = {
+    { .menu = "Settings/System", .label = "PS2 load times (hardware speed)", NW_MENU_FIELD(hardware_speed) },
+    { .menu = "Settings/System", .label = "Discord Rich Presence", NW_MENU_FIELD(discord), .shown = NW_MENU_PLAY },
+    { .menu = "Settings/System", .label = "Check for updates", NW_MENU_FIELD(updates), .shown = NW_MENU_PLAY },
+    { .menu = "Gameplay", .label = "HUD", .field = NW_MENU_SECTION },
+    { .menu = "Gameplay", .label = "Air indicator", NW_MENU_FIELD(air_indicator) },
+    { .menu = "Gameplay", .label = "Boss health visuals", NW_MENU_FIELD(boss_health) },
+    { .menu = "Gameplay", .label = "Hints and fixes", .field = NW_MENU_SECTION },
+    { .menu = "Gameplay", .label = "Vehicle control hints", NW_MENU_FIELD(vehicle_hints) },
+    { .menu = "Gameplay", .label = "PS2 bug fixes", NW_MENU_FIELD(bug_fixes) },
+    { .menu = "Extras", .label = "Minigames", .field = NW_MENU_SECTION },
+    { .menu = "Extras", .label = "Crunch loading minigame", NW_MENU_FIELD(hub_minigame) },
+    { .menu = "Extras", .label = "Play minigame on loading screen", NW_MENU_FIELD(loading_minigame) },
+    { .menu = "Extras", .label = "Warp Room", .field = NW_MENU_SECTION, .shown = NW_MENU_NUWORLD },
+    { .menu = "Extras", .label = "Show boss level previews", NW_MENU_FIELD(boss_pics), .shown = NW_MENU_NUWORLD },
+    { .menu = "Extras", .label = "Show new level previews", NW_MENU_FIELD(level_previews), .shown = NW_MENU_NUWORLD },
+    { .menu = "Extras", .label = "Story", .field = NW_MENU_SECTION },
+    { .menu = "Extras", .label = "Play unused Aku Aku cutscene", NW_MENU_FIELD(first_boss_cut) },
+    { .menu = "Extras", .label = "Fun", .field = NW_MENU_SECTION },
+    { .menu = "Extras", .label = "Holiday changes", NW_MENU_FIELD(holiday) },
+    { .menu = "Extras", .label = "WOMBAT cheat", NW_MENU_FIELD(wombat) },
+    { .menu = "Time Trials", .label = "Names of up to 8 letters", NW_MENU_FIELD(long_time_names) },
+    { .menu = "Time Trials", .label = "Turning relic on records", NW_MENU_FIELD(relic_spin) },
+    { .menu = "Debug", .label = "Hitboxes", NW_MENU_FIELD(hitboxes), .shown = NW_MENU_NUWORLD },
+};
+
+const NwMenuEntry *nw_settings_menu(size_t *count)
+{
+    *count = SDL_arraysize(nw_settings_menus);
+    return nw_settings_menus;
 }
 
 void nw_settings_level_fog(NwSettings *s, int level, int *kept)
