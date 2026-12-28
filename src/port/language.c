@@ -4,6 +4,18 @@
 
 #include "game/gametypes.h"
 #include "platform/language.h"
+#include "menus/words.h"
+
+const char *nw_language_menu_text(int word, const char *text)
+{
+    static const char *const contextual[NW_WORD_COUNT] = {
+#include "menu_words_pt_br.inc"
+    };
+    if (nw_language_preference() == NW_LANGUAGE_PT_BR && (unsigned)word < NW_WORD_COUNT && contextual[word]) {
+        return contextual[word];
+    }
+    return nw_language_ui_text(text);
+}
 
 extern struct game_s Game;
 extern s32 LANGUAGEOPTION;

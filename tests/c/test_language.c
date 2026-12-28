@@ -4,6 +4,9 @@
 #include <SDL3/SDL.h>
 
 #include "game/gametypes.h"
+#include "gameplay/menusave.h"
+#include "menus/registry.h"
+#include "menus/words.h"
 #include "platform/language.h"
 #include "port/language.h"
 #include "save/savecodec.h"
@@ -116,8 +119,16 @@ int main(void)
     nw_language_game_select(6);
     CHECK(Game.language == 0 && Game.language < NW_SAVE_LANGUAGES);
     CHECK(nw_language_game_selected() == 6);
+    NwMenuView menu_view = { 0 };
+    nw_menusave_options(&menu_view.save);
+    CHECK(menu_view.save.language == 6 && menu_view.save.can_language);
+    CHECK(nw_row_count(nw_row(NW_ROW_LANGUAGE), &menu_view) == 7);
     CHECK(strcmp(tNEWGAME[0], "NOVO JOGO") == 0 && tNEWGAME[1] == french);
     CHECK(strcmp(nw_language_ui_text("Settings"), "Configurações") == 0);
+    nw_words_translate(nw_language_menu_text);
+    CHECK(strcmp(nw_word(NW_WORD_CLEAR, 0), "INCOLOR") == 0);
+    CHECK(strcmp(nw_word(NW_WORD_EMPTY, 0), "LIMPAR") == 0);
+    CHECK(strcmp(nw_word(NW_WORD_CLEAR, 1), "BLANCHES") == 0);
     CHECK(LevelName[7][0] == level && nw_language_game_render_text(level) != level);
     CHECK(strcmp(tWARPROOM[0], "WARP ROOM") == 0 && nw_language_game_render_text(tWARPROOM[0]) != tWARPROOM[0]);
     CHECK(nw_language_game_render_text(HubName[0][0]) != HubName[0][0]);
@@ -135,6 +146,8 @@ int main(void)
     nw_language_game_select(0);
     CHECK(tNEWGAME[0] == english && LevelName[7][0] == level);
     CHECK(strcmp(nw_language_ui_text("Settings"), "Settings") == 0);
+    CHECK(strcmp(nw_word(NW_WORD_CLEAR, 0), "CLEAR") == 0);
+    CHECK(strcmp(nw_word(NW_WORD_EMPTY, 0), "CLEAR") == 0);
     for (int language = 0; language < 6; language++) {
         nw_language_game_select(language);
         CHECK(Game.language == language && nw_language_game_selected() == language);
@@ -146,6 +159,14 @@ int main(void)
 
     LANGUAGEOPTION = 0;
     CHECK(nw_language_game_count() == 2 && nw_language_game_row(1) == 6);
+    nw_menusave_options(&menu_view.save);
+    CHECK(menu_view.save.can_language && nw_row_count(nw_row(NW_ROW_LANGUAGE), &menu_view) == 2);
+    CHECK(nw_menusave_set(NW_ROW_LANGUAGE, 1));
+    nw_menusave_options(&menu_view.save);
+    CHECK(menu_view.save.language == 1 && nw_language_preference() == NW_LANGUAGE_PT_BR);
+    CHECK(Game.language == 0);
+    CHECK(nw_menusave_set(NW_ROW_LANGUAGE, 0));
+    CHECK(nw_language_game_selected() == 0);
     nw_language_game_select(6);
     CHECK(Game.language == 0 && nw_language_game_selected() == 6);
     nw_language_game_select(1); /* an English-only disc does not expose missing voices */
