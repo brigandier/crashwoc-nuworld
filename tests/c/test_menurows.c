@@ -441,7 +441,7 @@ static NwGameWords game_words(void)
     NwGameWords w = {
         .warp_room = "WARP ROOM", .on = "ON", .off = "OFF", .surround = "SURROUND", .language = "LANGUAGE"
     };
-    memcpy(w.languages, languages, sizeof(w.languages));
+    memcpy(w.languages, languages, sizeof(languages));
     return w;
 }
 
